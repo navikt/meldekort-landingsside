@@ -17,6 +17,11 @@ spec:
   readiness:
     path: {{basePath}}/internal/ready
     initialDelay: 10
+  observability:
+    logging:
+      destinations:
+        - id: loki
+        - id: elastic
   replicas:
     min: {{replicas.min}}
     max: {{replicas.max}}
@@ -42,6 +47,8 @@ spec:
   accessPolicy:
     outbound:
       rules:
+        - application: logging
+          namespace: nais-system
         - application: nav-dekoratoren
           namespace: personbruker
         - application: meldekort-backend
