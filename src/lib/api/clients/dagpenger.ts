@@ -15,17 +15,17 @@ export async function hentMeldekortDataFraDP(oboToken: string): Promise<ApiResul
     return { success: true, data: dagpengerMock };
   }
 
-  const apiUrl = import.meta.env.DP_API_URL ?? process.env.DP_API_URL;
-  const audience = import.meta.env.DP_API_AUDIENCE ?? process.env.DP_API_AUDIENCE;
+  const dpMeldekortApiUrl = import.meta.env.DP_MELDEKORT_API_URL ?? process.env.DP_MELDEKORT_API_URL;
+  const dpMeldekortAudience = import.meta.env.DP_MELDEKORT_API_AUDIENCE ?? process.env.DP_MELDEKORT_API_AUDIENCE;
 
-  if (!apiUrl || !audience) {
+  if (!dpMeldekortApiUrl || !dpMeldekortAudience) {
     const error = 'Missing DP API configuration';
-    logger.error(`${error}: hasDpApiUrl=${Boolean(apiUrl)}, hasDpApiAudience=${Boolean(audience)}`);
+    logger.error(`${error}: dpMeldekortApiUrl=${Boolean(dpMeldekortApiUrl)}, dpMeldekortAudience=${Boolean(dpMeldekortAudience)}`);
     return { success: false, error };
   }
 
   try {
-    const tokenResult = await requestTokenxOboToken(oboToken, audience);
+    const tokenResult = await requestTokenxOboToken(oboToken, dpMeldekortAudience);
 
     if (!tokenResult.ok) {
       const error = `DP token exchange failed: ${tokenResult.error.message}`;
@@ -33,7 +33,7 @@ export async function hentMeldekortDataFraDP(oboToken: string): Promise<ApiResul
       return { success: false, error };
     }
 
-    const response = await fetchWithTimeout(`${apiUrl}/meldekortstatus`, {
+    const response = await fetchWithTimeout(`${dpMeldekortApiUrl}/meldekortstatus`, {
       headers: {
         Accept: 'application/json',
         Authorization: `Bearer ${tokenResult.token}`,
