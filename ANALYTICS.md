@@ -68,12 +68,12 @@ function MyComponent() {
 Importer direkte fra analytics utilities:
 
 ```typescript
-import { trackEvent } from "../lib/utils/analytics";
+import { trackEvent } from '../lib/utils/analytics';
 
 // Track custom event
-trackEvent("button klikket", {
-  buttonId: "submit-button",
-  page: "homepage",
+trackEvent('button klikket', {
+  buttonId: 'submit-button',
+  page: 'homepage',
 });
 ```
 
