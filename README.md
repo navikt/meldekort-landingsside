@@ -217,6 +217,7 @@ En ytelse regnes som aktiv hvis den har:
 **Sikkerhet: URL-validering**
 
 Alle `redirectUrl` valideres før bruk for å forhindre open redirect-sårbarheter:
+
 - Relative paths: `/felles-meldekort`, `/dagpenger/meldekort`
 - Interne NAV-URLs: `https://*.intern.dev.nav.no/*`, `https://*.intern.nav.no/*`, `https://*.ansatt.dev.nav.no/*`, `https://*.ansatt.nav.no/*`, `https://www.nav.no/*`, `https://www.dev.nav.no/*`
 - Eksterne URLs avvises
@@ -229,6 +230,7 @@ Alle `redirectUrl` valideres før bruk for å forhindre open redirect-sårbarhet
 - **Arena**: `hentMeldekortDataFraArena()` - Henter redirectUrl fra `meldekort-api` (`/api/person/meldekortstatus`) - kalles kun når ingen ytelser har aktive meldekort
 
 **Feilhåndtering**:
+
 - **404-responser**: Behandles som "bruker ikke funnet" og viser tom landingsside (ikke kritisk feil)
 - **Andre API-feil** (401, 500, etc.):
   - DP/AAP/TP: Returnerer 503 Service Unavailable hvis noen feiler
