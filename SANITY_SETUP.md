@@ -22,22 +22,26 @@ Landingssideinnholdet hentes fra en Sanity-dokumenttype som heter `meldekortLand
 Skjemaet inkluderer følgende felter (alle med internasjonalisering for `nb` og `en`):
 
 #### Generelt innhold
+
 - **tittel**: Hovedoverskrift for landingssiden
 - **emptyStateTekst**: Tekst som vises når ingen lenker skal vises (støtter rik tekst via PortableText)
 - **bunntekst**: Bunntekst som vises under lenkekortene (støtter rik tekst via PortableText)
 
 #### Ytelsesnavn
+
 - **ytelser**: Objekt med oversettelser for ytelsesnavn
   - **dagpenger**: Navn på ytelsen "dagpenger" (f.eks. nb: "dagpenger", en: "unemployment benefits")
   - **aap**: Navn på ytelsen "AAP" (f.eks. nb: "AAP", en: "AAP")
   - **tiltakspenger**: Navn på ytelsen "tiltakspenger" (f.eks. nb: "tiltakspenger", en: "participation allowance")
 
 #### Lenkekort - Se innsendte meldekort
+
 - **linkForASe**: Objekt for lenkekort som viser innsendte meldekort
   - **tittel**: Tittel på lenkekortet
   - **beskrivelse**: Beskrivelse under tittelen
 
 #### Lenkekort - Send inn meldekort
+
 - **linkForASende**: Objekt for lenkekort som sender meldekort
   - **tittel**: Tittel på lenkekortet
   - **beskrivelse**: Beskrivelse under tittelen
@@ -45,6 +49,7 @@ Skjemaet inkluderer følgende felter (alle med internasjonalisering for `nb` og 
   - **tilleggstekstVedInnsendteMeldekort**: Tilleggstekst som vises når bruker har både meldekort å sende og innsendte meldekort
 
 #### Lenkekort - Fyll ut meldekort
+
 - **linkForAFylleUt**: Objekt for lenkekort som fyller ut meldekort
   - **tittel**: Tittel på lenkekortet
   - **beskrivelse**: Beskrivelse under tittelen

@@ -15,12 +15,16 @@ export async function hentMeldekortDataFraDP(oboToken: string): Promise<ApiResul
     return { success: true, data: dagpengerMock };
   }
 
-  const dpMeldekortApiUrl = import.meta.env.DP_MELDEKORT_API_URL ?? process.env.DP_MELDEKORT_API_URL;
-  const dpMeldekortAudience = import.meta.env.DP_MELDEKORT_API_AUDIENCE ?? process.env.DP_MELDEKORT_API_AUDIENCE;
+  const dpMeldekortApiUrl =
+    import.meta.env.DP_MELDEKORT_API_URL ?? process.env.DP_MELDEKORT_API_URL;
+  const dpMeldekortAudience =
+    import.meta.env.DP_MELDEKORT_API_AUDIENCE ?? process.env.DP_MELDEKORT_API_AUDIENCE;
 
   if (!dpMeldekortApiUrl || !dpMeldekortAudience) {
     const error = 'Missing DP API configuration';
-    logger.error(`${error}: dpMeldekortApiUrl=${Boolean(dpMeldekortApiUrl)}, dpMeldekortAudience=${Boolean(dpMeldekortAudience)}`);
+    logger.error(
+      `${error}: dpMeldekortApiUrl=${Boolean(dpMeldekortApiUrl)}, dpMeldekortAudience=${Boolean(dpMeldekortAudience)}`,
+    );
     return { success: false, error };
   }
 
