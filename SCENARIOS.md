@@ -5,6 +5,7 @@ Når `ENFORCE_LOGIN=false` (mock mode), kan du bruke query parameter `?scenario=
 ## Bruk
 
 Legg til `?scenario=<navn>` i URL:
+
 ```
 http://localhost:4321/meldekort?scenario=kun-dagpenger
 ```
@@ -65,9 +66,13 @@ export const scenarios = {
   // ... eksisterende scenarier
 
   'mitt-scenario': {
-    dagpenger: { /* data */ },
+    dagpenger: {
+      /* data */
+    },
     aap: undefined,
-    tiltakspenger: { /* data */ },
+    tiltakspenger: {
+      /* data */
+    },
   },
 };
 ```
