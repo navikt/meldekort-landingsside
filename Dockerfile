@@ -40,7 +40,7 @@ RUN --mount=type=secret,id=NODE_AUTH_TOKEN \
     pnpm config delete //npm.pkg.github.com/:_authToken
 
 # Runtime stage
-FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:26@sha256:2673188027533c3a91b396df4794beff90523420c072afc079faf5eba63d6b06 AS runtime
+FROM europe-north1-docker.pkg.dev/cgr-nav/pull-through/nav.no/node:26@sha256:568f2bd5eee52fa7e2b03ca1c80ac0d5395b0ff6aeac6b29fcead23beb8d1039 AS runtime
 
 WORKDIR /app
 
