@@ -208,7 +208,7 @@ importers:
         version: 8.0.2(react@19.3.1)
       '@sanity/client':
         specifier: ^8.4.0
-        version: 8.17.0(vitest@5.1.2)
+        version: 8.18.0(vitest@5.1.2)
       '@sanity/types':
         specifier: ^6.11.0
         version: 6.27.0(@types/react@19.3.3)(vitest@5.1.2)
@@ -1053,8 +1053,8 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@sanity/client@8.17.0':
-    resolution: {integrity: sha512-X7qnv2HdKPZUKlrLBRsjw+8yKqjCJd2i2V3cV1CRY5zq9k0wB1mhWpiwXiJhcRTBza8wdQtNSCdQCh8hBoZ71g==}
+  '@sanity/client@8.18.0':
+    resolution: {integrity: sha512-TnTpFoVOpiapDOHgEYwKcqjSB/Pp9ze3WJAX5BJ9BbXrT0bO+XtgoE8XKTszkI3rg8iZcxFPBrEvicZIi9CiHw==}
     engines: {node: '>=22.12.0'}
 
   '@sanity/media-library-types@1.8.0':
@@ -3354,7 +3354,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@sanity/client@8.17.0(vitest@5.1.2)':
+  '@sanity/client@8.18.0(vitest@5.1.2)':
     dependencies:
       eventsource: 5.1.7
       get-it: 9.7.0(vitest@5.1.2)
@@ -3369,7 +3369,7 @@ snapshots:
 
   '@sanity/types@6.27.0(@types/react@19.3.3)(vitest@5.1.2)':
     dependencies:
-      '@sanity/client': 8.17.0(vitest@5.1.2)
+      '@sanity/client': 8.18.0(vitest@5.1.2)
       '@sanity/media-library-types': 1.8.0(@sanity/types@6.27.0(@types/react@19.3.3)(vitest@5.1.2))
       '@types/react': 19.3.3
     transitivePeerDependencies:
