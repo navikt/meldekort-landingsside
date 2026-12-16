@@ -31,10 +31,10 @@
     "@navikt/oasis": "^4.1.4",
     "@portabletext/react": "^8.0.1",
     "@sanity/client": "^8.4.0",
-    "@sanity/types": "^6.11.0",
+    "@sanity/types": "^7.0.0",
     "astro": "^7.2.10",
     "date-fns": "^4.4.0",
-    "groq": "^6.11.0",
+    "groq": "^7.0.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "winston": "^3.19.0"

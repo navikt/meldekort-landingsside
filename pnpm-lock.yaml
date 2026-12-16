@@ -210,8 +210,8 @@ importers:
         specifier: ^8.4.0
         version: 8.18.0(vitest@5.1.2)
       '@sanity/types':
-        specifier: ^6.11.0
-        version: 6.27.0(@types/react@19.3.3)(vitest@5.1.2)
+        specifier: ^7.0.0
+        version: 7.0.0(@types/react@19.3.3)(vitest@5.1.2)
       astro:
         specifier: ^7.2.10
         version: 7.4.14(@types/node@26.6.11)(yaml@2.9.1)
@@ -219,8 +219,8 @@ importers:
         specifier: ^4.4.0
         version: 4.4.0
       groq:
-        specifier: ^6.11.0
-        version: 6.27.0
+        specifier: ^7.0.0
+        version: 7.0.0
       react:
         specifier: ^19.2.8
         version: 19.3.1
@@ -1057,14 +1057,9 @@ packages:
     resolution: {integrity: sha512-TnTpFoVOpiapDOHgEYwKcqjSB/Pp9ze3WJAX5BJ9BbXrT0bO+XtgoE8XKTszkI3rg8iZcxFPBrEvicZIi9CiHw==}
     engines: {node: '>=22.12.0'}
 
-  '@sanity/media-library-types@1.8.0':
-    resolution: {integrity: sha512-oO9rpW8vl1+Yc5o0OzuJqUuxoD34cVYdOeUVRuGdhxD3RXs5zcrj8WanzvWFwN9B1UpFQBBKDpF6E6jCFfPZrQ==}
-    peerDependencies:
-      '@sanity/types': ^4.0.0 || ^5.0.0 || ^6.0.0
-
-  '@sanity/types@6.27.0':
-    resolution: {integrity: sha512-Jx61Mj45YFzvUQGywxdrdEsv4EpahWrWPaU8N7re6FaPNlD20v2PvYHweql2ukQ4xENWKcrIr4kL6LIVgXY+Ow==}
-    engines: {node: '>=22.12'}
+  '@sanity/types@7.0.0':
+    resolution: {integrity: sha512-rx/B5M+ik/HFDZjWnRqlyGYj3dPNKFWPtK/2wpWMwCO35xPGg6k+uLElbrqHF2Avp+6GmLbMP88D8Lg1+zxCtQ==}
+    engines: {node: '>=22.21'}
     peerDependencies:
       '@types/react': '*'
 
@@ -1656,9 +1651,9 @@ packages:
   github-slugger@2.0.0:
     resolution: {integrity: sha512-IaOQ9puYtjrkq7Y0Ygl9KDZnrf/aiUJYUpVf89y8kyaxbRG7Y1SrX/jaumrv81vc61+kiMempujsM3Yw7w5qcw==}
 
-  groq@6.27.0:
-    resolution: {integrity: sha512-RVXNmIBeFBAaMS3/NVs1hbS40kvIMqrWeUUXpxtY/FFC53raKQ/R9Inirb1ySgeWSDbmIg0M8dg2rHRcadnFmg==}
-    engines: {node: '>=22.12'}
+  groq@7.0.0:
+    resolution: {integrity: sha512-xqYVaQTR9CpJUyI6Pt+cXC8D7Rck8Prxhm31bw74xreYtH0qV+FUKQuoJU6cRJ9anZ8qM807xk/kkNorCLf8ig==}
+    engines: {node: '>=22.21'}
 
   h3@1.15.11:
     resolution: {integrity: sha512-L3THSe2MPeBwgIZVSH5zLdBBU90TOxarvhK9d04IDY2AmVS8j2Jz2LIWtwsGOU3lu2I5jCN7FNvVfY2+XyF+mg==}
@@ -3363,14 +3358,9 @@ snapshots:
     transitivePeerDependencies:
       - vitest
 
-  '@sanity/media-library-types@1.8.0(@sanity/types@6.27.0(@types/react@19.3.3)(vitest@5.1.2))':
-    dependencies:
-      '@sanity/types': 6.27.0(@types/react@19.3.3)(vitest@5.1.2)
-
-  '@sanity/types@6.27.0(@types/react@19.3.3)(vitest@5.1.2)':
+  '@sanity/types@7.0.0(@types/react@19.3.3)(vitest@5.1.2)':
     dependencies:
       '@sanity/client': 8.18.0(vitest@5.1.2)
-      '@sanity/media-library-types': 1.8.0(@sanity/types@6.27.0(@types/react@19.3.3)(vitest@5.1.2))
       '@types/react': 19.3.3
     transitivePeerDependencies:
       - vitest
@@ -3985,7 +3975,7 @@ snapshots:
 
   github-slugger@2.0.0: {}
 
-  groq@6.27.0: {}
+  groq@7.0.0: {}
 
   h3@1.15.11:
     dependencies:
