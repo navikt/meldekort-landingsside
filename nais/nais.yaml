@@ -50,7 +50,7 @@ spec:
         - application: logging
           namespace: nais-system
         - application: nav-dekoratoren
-          namespace: personbruker
+          namespace: navno
         - application: meldekort-backend
           namespace: aap
         - application: tiltakspenger-meldekort-api
