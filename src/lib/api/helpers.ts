@@ -149,7 +149,7 @@ export async function fetchWithTimeout(
 
 /**
  * Håndterer redirect/response logikk basert på antall aktive ytelser.
- * - Hvis 0 ytelser har aktive meldekort OG redirectUrl er satt → HTTP 307 redirect til redirectUrl
+ * - Hvis ingen ytelser (utenom arena) har aktive meldekort OG redirectUrl er satt → HTTP 307 redirect til redirectUrl
  * - Hvis kun 1 ytelse har aktive meldekort → HTTP 307 redirect til den ytelsens URL
  * - Ellers → returner JSON med meldekortdata for alle ytelser
  */
@@ -180,8 +180,12 @@ export function handleMeldekortResponse(ytelseData: YtelseData): Response {
     },
   ].filter((ytelse) => ytelse.active);
 
-  // Hvis 0 ytelser har aktive meldekort OG redirectUrl finnes, redirect til den (arena/felles-meldekort)
-  if (ytelserMedAktiveMeldekort.length === 0 && redirectUrl) {
+  // Hvis ingen andre ytelser enn arena har aktive meldekort OG redirectUrl finnes, redirect til
+  // den (arena/felles-meldekort) uendret, slik at relative paths beholder origin (f.eks. i dev)
+  const kunArenaEllerIngenAktive = ytelserMedAktiveMeldekort.every(
+    (ytelse) => ytelse.name === 'arena',
+  );
+  if (kunArenaEllerIngenAktive && redirectUrl) {
     if (!isValidRedirectUrl(redirectUrl)) {
       logger.error('Invalid redirect URL from arena - must be safe internal NAV URL', {
         redirectUrl,

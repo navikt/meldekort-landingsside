@@ -18,6 +18,7 @@ vi.mock('../../../lib/api/clients/tiltakspenger', () => ({
 vi.mock('../../../lib/api/clients/arena', () => ({
   hentMeldekortDataFraArena: vi.fn(),
   hentHarDPFraArena: vi.fn(),
+  hentHarIkkeDPMeldekortFraArena: vi.fn(),
 }));
 
 // Mock logger
@@ -40,11 +41,11 @@ describe('meldekort API endpoint', () => {
     vi.stubEnv('ENFORCE_LOGIN', 'true');
 
     // Arena kalles alltid - standard er at brukeren ikke finnes i Arena
-    const { hentMeldekortDataFraArena, hentHarDPFraArena } = await import(
-      '../../../lib/api/clients/arena'
-    );
+    const { hentMeldekortDataFraArena, hentHarDPFraArena, hentHarIkkeDPMeldekortFraArena } =
+      await import('../../../lib/api/clients/arena');
     vi.mocked(hentMeldekortDataFraArena).mockResolvedValue({ success: true });
     vi.mocked(hentHarDPFraArena).mockResolvedValue({ success: true, data: false });
+    vi.mocked(hentHarIkkeDPMeldekortFraArena).mockResolvedValue({ success: true, data: false });
   });
 
   const tpMedAktivtMeldekort = {
@@ -68,7 +69,7 @@ describe('meldekort API endpoint', () => {
         etterregistrering: false,
       },
     ],
-    redirectUrl: '/felles-meldekort',
+    redirectUrl: 'https://www.nav.no/felles-meldekort',
   };
 
   const mockContext = () =>
@@ -121,7 +122,7 @@ describe('meldekort API endpoint', () => {
             fristForInnsending: '2026-03-23',
           },
         ],
-        redirectUrl: '/felles-meldekort',
+        redirectUrl: 'https://www.nav.no/felles-meldekort',
       });
       expect(body.tiltakspenger).toEqual(tpMedAktivtMeldekort);
     });
@@ -200,13 +201,81 @@ describe('meldekort API endpoint', () => {
         data: {
           harInnsendteMeldekort: false,
           meldekortTilUtfylling: [],
-          redirectUrl: '/felles-meldekort',
+          redirectUrl: 'https://www.nav.no/felles-meldekort',
         },
       });
 
       await GET(mockContext());
 
       expect(hentHarDPFraArena).not.toHaveBeenCalled();
+    });
+
+    it('skal beholde arena når DP-bruker har Arena-meldekort utenom ARBS/DAGP', async () => {
+      const { hentHarDPFraArena } = await oppsett({ success: true, data: true });
+      const { hentHarIkkeDPMeldekortFraArena } = await import('../../../lib/api/clients/arena');
+      vi.mocked(hentHarIkkeDPMeldekortFraArena).mockResolvedValue({ success: true, data: true });
+      const { hentMeldekortDataFraDP } = await import('../../../lib/api/clients/dagpenger');
+      vi.mocked(hentMeldekortDataFraDP).mockResolvedValue({
+        success: true,
+        data: {
+          harInnsendteMeldekort: false,
+          meldekortTilUtfylling: [],
+          redirectUrl: 'https://www.nav.no/dagpenger/meldekort',
+        },
+      });
+
+      const response = await GET(mockContext());
+      const body = await response.json();
+
+      expect(hentHarDPFraArena).toHaveBeenCalled();
+      expect(body.arena).toEqual({
+        harInnsendteMeldekort: true,
+        meldekortTilUtfylling: [
+          {
+            kanSendesFra: '2026-03-14',
+            kanFyllesUtFra: '2026-03-14',
+            fristForInnsending: '2026-03-23',
+          },
+        ],
+        redirectUrl: 'https://www.nav.no/felles-meldekort',
+      });
+      expect(body.dagpenger).toBeUndefined();
+      expect(body.tiltakspenger).toEqual(tpMedAktivtMeldekort);
+    });
+
+    it('skal returnere 503 når /person/meldekort feiler', async () => {
+      const { hentHarDPFraArena } = await oppsett({ success: true, data: true });
+      const { hentHarIkkeDPMeldekortFraArena } = await import('../../../lib/api/clients/arena');
+      vi.mocked(hentHarIkkeDPMeldekortFraArena).mockResolvedValue({
+        success: false,
+        error: 'Arena person/meldekort returned 500',
+      });
+
+      const response = await GET(mockContext());
+
+      expect(response.status).toBe(503);
+      expect(hentHarDPFraArena).toHaveBeenCalled();
+    });
+
+    it('skal ikke kalle /person/meldekort når /hardp svarer 200', async () => {
+      await oppsett({ success: true, data: false });
+      const { hentHarIkkeDPMeldekortFraArena } = await import('../../../lib/api/clients/arena');
+
+      const response = await GET(mockContext());
+      const body = await response.json();
+
+      expect(hentHarIkkeDPMeldekortFraArena).not.toHaveBeenCalled();
+      expect(body.arena).toBeDefined();
+    });
+
+    it('skal ikke kalle /person/meldekort når /hardp feiler', async () => {
+      await oppsett({ success: false, error: 'Arena hardp returned 500' });
+      const { hentHarIkkeDPMeldekortFraArena } = await import('../../../lib/api/clients/arena');
+
+      const response = await GET(mockContext());
+
+      expect(response.status).toBe(503);
+      expect(hentHarIkkeDPMeldekortFraArena).not.toHaveBeenCalled();
     });
   });
 
@@ -247,7 +316,7 @@ describe('meldekort API endpoint', () => {
             fristForInnsending: '2026-03-23',
           },
         ],
-        redirectUrl: '/felles-meldekort',
+        redirectUrl: 'https://www.nav.no/felles-meldekort',
       });
     });
 
@@ -272,7 +341,7 @@ describe('meldekort API endpoint', () => {
         data: {
           harInnsendteMeldekort: false,
           meldekortTilUtfylling: [],
-          redirectUrl: '/felles-meldekort',
+          redirectUrl: 'https://www.nav.no/felles-meldekort',
         },
       });
 

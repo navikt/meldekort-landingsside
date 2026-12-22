@@ -149,7 +149,7 @@ export const scenarios = {
           fristForInnsending: '2026-03-23',
         },
       ],
-      redirectUrl: '/felles-meldekort',
+      redirectUrl: 'https://www.nav.no/felles-meldekort',
     } as MeldekortData,
   },
 
@@ -175,7 +175,7 @@ export const scenarios = {
     arena: {
       harInnsendteMeldekort: true,
       meldekortTilUtfylling: [],
-      redirectUrl: '/felles-meldekort',
+      redirectUrl: 'https://www.nav.no/felles-meldekort',
     } as MeldekortData,
     harDP: true,
   },

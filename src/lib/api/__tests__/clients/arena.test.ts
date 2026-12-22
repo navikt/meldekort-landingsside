@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hentHarDPFraArena, hentMeldekortDataFraArena } from '../../clients/arena';
+import {
+  hentHarDPFraArena,
+  hentHarIkkeDPMeldekortFraArena,
+  hentMeldekortDataFraArena,
+} from '../../clients/arena';
 import type { ArenaMeldekortResponse } from '../../../types/meldekort';
 
 // Mock @navikt/oasis
@@ -281,6 +285,86 @@ describe('arena', () => {
 
       expect(result).toEqual({ success: true, data: false });
       expect(fetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('hentHarIkkeDPMeldekortFraArena', () => {
+    const mockToken = async () => {
+      const { requestTokenxOboToken } = await import('@navikt/oasis');
+      vi.mocked(requestTokenxOboToken).mockResolvedValue({ ok: true, token: 'test-token' });
+    };
+
+    it('returnerer true når bruker har meldekort med annen meldegruppe enn ARBS/DAGP', async () => {
+      await mockToken();
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          meldekort: [{ meldegruppe: 'DAGP' }, { meldegruppe: 'ATTF' }],
+          etterregistrerteMeldekort: [],
+        }),
+      } as Response);
+
+      const result = await hentHarIkkeDPMeldekortFraArena('test-obo-token');
+
+      expect(result).toEqual({ success: true, data: true });
+      expect(fetch).toHaveBeenCalledWith(
+        'https://arena-test.nav.no/api/person/meldekort',
+        expect.objectContaining({
+          headers: { Accept: 'application/json', Authorization: 'Bearer test-token' },
+        }),
+      );
+    });
+
+    it('teller også etterregistrerte meldekort', async () => {
+      await mockToken();
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          meldekort: [{ meldegruppe: 'ARBS' }],
+          etterregistrerteMeldekort: [{ meldegruppe: 'INDIV' }],
+        }),
+      } as Response);
+
+      const result = await hentHarIkkeDPMeldekortFraArena('test-obo-token');
+
+      expect(result).toEqual({ success: true, data: true });
+    });
+
+    it('returnerer false når alle meldekort er ARBS eller DAGP', async () => {
+      await mockToken();
+      vi.mocked(fetch).mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          meldekort: [{ meldegruppe: 'DAGP' }],
+          etterregistrerteMeldekort: [{ meldegruppe: 'ARBS' }],
+        }),
+      } as Response);
+
+      const result = await hentHarIkkeDPMeldekortFraArena('test-obo-token');
+
+      expect(result).toEqual({ success: true, data: false });
+    });
+
+    it('returnerer false når personen ikke finnes i Arena (204)', async () => {
+      await mockToken();
+      vi.mocked(fetch).mockResolvedValue({ ok: true, status: 204 } as Response);
+
+      const result = await hentHarIkkeDPMeldekortFraArena('test-obo-token');
+
+      expect(result).toEqual({ success: true, data: false });
+    });
+
+    it('returnerer feil når API returnerer feilstatus', async () => {
+      await mockToken();
+      vi.mocked(fetch).mockResolvedValue({ ok: false, status: 500 } as Response);
+
+      const result = await hentHarIkkeDPMeldekortFraArena('test-obo-token');
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Arena person/meldekort returned 500');
     });
   });
 });
