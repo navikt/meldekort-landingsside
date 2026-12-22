@@ -17,6 +17,7 @@ vi.mock('../../../lib/api/clients/tiltakspenger', () => ({
 
 vi.mock('../../../lib/api/clients/arena', () => ({
   hentMeldekortDataFraArena: vi.fn(),
+  hentHarDPFraArena: vi.fn(),
 }));
 
 // Mock logger
@@ -39,8 +40,11 @@ describe('meldekort API endpoint', () => {
     vi.stubEnv('ENFORCE_LOGIN', 'true');
 
     // Arena kalles alltid - standard er at brukeren ikke finnes i Arena
-    const { hentMeldekortDataFraArena } = await import('../../../lib/api/clients/arena');
+    const { hentMeldekortDataFraArena, hentHarDPFraArena } = await import(
+      '../../../lib/api/clients/arena'
+    );
     vi.mocked(hentMeldekortDataFraArena).mockResolvedValue({ success: true });
+    vi.mocked(hentHarDPFraArena).mockResolvedValue({ success: true, data: false });
   });
 
   const tpMedAktivtMeldekort = {
@@ -72,6 +76,139 @@ describe('meldekort API endpoint', () => {
       request: { headers: new Headers() },
       url: new URL('http://localhost:4321/api/meldekort'),
     }) as unknown as APIContext;
+
+  describe('arena når bruker har DP (/hardp)', () => {
+    const oppsett = async (harDP: { success: boolean; data?: boolean; error?: string }) => {
+      const { hentMeldekortDataFraDP } = await import('../../../lib/api/clients/dagpenger');
+      const { hentMeldekortDataFraAAP } = await import(
+        '../../../lib/api/clients/arbeidsavklaringspenger'
+      );
+      const { hentMeldekortDataFraTP } = await import('../../../lib/api/clients/tiltakspenger');
+      const { hentMeldekortDataFraArena, hentHarDPFraArena } = await import(
+        '../../../lib/api/clients/arena'
+      );
+      const { getToken } = await import('@navikt/oasis');
+
+      vi.mocked(getToken).mockReturnValue('test-token');
+      vi.mocked(hentMeldekortDataFraDP).mockResolvedValue({ success: true });
+      vi.mocked(hentMeldekortDataFraAAP).mockResolvedValue({ success: true });
+      vi.mocked(hentMeldekortDataFraTP).mockResolvedValue({
+        success: true,
+        data: tpMedAktivtMeldekort,
+      });
+      vi.mocked(hentMeldekortDataFraArena).mockResolvedValue({
+        success: true,
+        data: arenaMedAktivtMeldekort,
+      });
+      vi.mocked(hentHarDPFraArena).mockResolvedValue(harDP);
+      return { hentHarDPFraArena };
+    };
+
+    it('skal vise arena-meldekort som dagpenger når /hardp svarer 307', async () => {
+      await oppsett({ success: true, data: true });
+
+      const response = await GET(mockContext());
+
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.arena).toBeUndefined();
+      expect(body.dagpenger).toEqual({
+        harInnsendteMeldekort: true,
+        meldekortTilUtfylling: [
+          {
+            kanSendesFra: '2026-03-14',
+            kanFyllesUtFra: '2026-03-14',
+            fristForInnsending: '2026-03-23',
+          },
+        ],
+        redirectUrl: '/felles-meldekort',
+      });
+      expect(body.tiltakspenger).toEqual(tpMedAktivtMeldekort);
+    });
+
+    it('skal bruke redirectUrl fra dp-meldekort når dagpenger ikke har aktive meldekort', async () => {
+      await oppsett({ success: true, data: true });
+      const { hentMeldekortDataFraDP } = await import('../../../lib/api/clients/dagpenger');
+      vi.mocked(hentMeldekortDataFraDP).mockResolvedValue({
+        success: true,
+        data: {
+          harInnsendteMeldekort: false,
+          meldekortTilUtfylling: [],
+          redirectUrl: 'https://www.nav.no/dagpenger/meldekort',
+        },
+      });
+
+      const response = await GET(mockContext());
+      const body = await response.json();
+
+      expect(body.arena).toBeUndefined();
+      expect(body.dagpenger).toEqual({
+        harInnsendteMeldekort: true,
+        meldekortTilUtfylling: [
+          {
+            kanSendesFra: '2026-03-14',
+            kanFyllesUtFra: '2026-03-14',
+            fristForInnsending: '2026-03-23',
+          },
+        ],
+        redirectUrl: 'https://www.nav.no/dagpenger/meldekort',
+      });
+    });
+
+    it('skal ikke ta med dagpenger uten aktive meldekort i resultatet', async () => {
+      await oppsett({ success: true, data: false });
+      const { hentMeldekortDataFraDP } = await import('../../../lib/api/clients/dagpenger');
+      vi.mocked(hentMeldekortDataFraDP).mockResolvedValue({
+        success: true,
+        data: {
+          harInnsendteMeldekort: false,
+          meldekortTilUtfylling: [],
+          redirectUrl: 'https://www.nav.no/dagpenger/meldekort',
+        },
+      });
+
+      const response = await GET(mockContext());
+      const body = await response.json();
+
+      expect(body.dagpenger).toBeUndefined();
+      expect(body.arena).toBeDefined();
+    });
+
+    it('skal vise arena som felles meldekort når /hardp svarer 200', async () => {
+      await oppsett({ success: true, data: false });
+
+      const response = await GET(mockContext());
+      const body = await response.json();
+
+      expect(body.arena).toBeDefined();
+      expect(body.dagpenger).toBeUndefined();
+    });
+
+    it('skal returnere 503 når /hardp feiler', async () => {
+      await oppsett({ success: false, error: 'Arena hardp returned 500' });
+
+      const response = await GET(mockContext());
+
+      expect(response.status).toBe(503);
+    });
+
+    it('skal ikke kalle /hardp når arena ikke har aktive meldekort', async () => {
+      const { hentHarDPFraArena } = await oppsett({ success: true, data: true });
+      const { hentMeldekortDataFraArena } = await import('../../../lib/api/clients/arena');
+      vi.mocked(hentMeldekortDataFraArena).mockResolvedValue({
+        success: true,
+        data: {
+          harInnsendteMeldekort: false,
+          meldekortTilUtfylling: [],
+          redirectUrl: '/felles-meldekort',
+        },
+      });
+
+      await GET(mockContext());
+
+      expect(hentHarDPFraArena).not.toHaveBeenCalled();
+    });
+  });
 
   describe('arena sammen med andre ytelser', () => {
     it('skal hente arena selv om en annen ytelse har aktive meldekort', async () => {

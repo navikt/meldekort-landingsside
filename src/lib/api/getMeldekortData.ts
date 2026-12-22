@@ -1,8 +1,13 @@
 import { hentMeldekortDataFraDP } from './clients/dagpenger';
 import { hentMeldekortDataFraAAP } from './clients/arbeidsavklaringspenger';
 import { hentMeldekortDataFraTP } from './clients/tiltakspenger';
-import { hentMeldekortDataFraArena } from './clients/arena';
-import { shouldUseMockData, harAktiveMeldekort, isValidRedirectUrl } from './helpers';
+import { hentHarDPFraArena, hentMeldekortDataFraArena } from './clients/arena';
+import {
+  shouldUseMockData,
+  harAktiveMeldekort,
+  isValidRedirectUrl,
+  flettArenaInnIDagpenger,
+} from './helpers';
 import { getScenario } from './scenarios';
 import { logger } from '../utils/logger';
 import type { AlleMeldekortData, ArenaMeldekortResponse, MeldekortData } from '../types/meldekort';
@@ -35,13 +40,19 @@ export async function getMeldekortData(
   // Hvis mock mode OG scenario er satt, bruk scenario data direkte
   if (useMock && scenario) {
     const scenarioData = getScenario(scenario);
+    const { dagpenger, arena } = scenarioData.harDP
+      ? {
+          dagpenger: flettArenaInnIDagpenger(scenarioData.dagpenger, scenarioData.arena),
+          arena: undefined,
+        }
+      : { dagpenger: scenarioData.dagpenger, arena: scenarioData.arena };
     return {
       success: true,
       data: {
-        ...(scenarioData.dagpenger && { dagpenger: scenarioData.dagpenger }),
+        ...(dagpenger && { dagpenger }),
         ...(scenarioData.aap && { aap: scenarioData.aap }),
         ...(scenarioData.tiltakspenger && { tiltakspenger: scenarioData.tiltakspenger }),
-        ...(scenarioData.arena && { arena: scenarioData.arena }),
+        ...(arena && { arena }),
       },
       ...(scenarioData.redirectUrl && { redirectUrl: scenarioData.redirectUrl }),
     };
@@ -141,9 +152,50 @@ export async function getMeldekortData(
     }
   }
 
+  // Arena-meldekort kan egentlig tilhøre en dagpengebruker. meldekort-api /hardp svarer 307
+  // i så fall, og da skal meldekortene vises som dagpenger-meldekort, ikke felles meldekort.
+  let dagpengerData = dpResult.data;
+  if (arenaData && harAktiveMeldekort(arenaData)) {
+    const harDPResult = await hentHarDPFraArena(actualToken);
+
+    if (!harDPResult.success) {
+      logger.error('Arena-kall (meldekort-api /hardp) feilet', {
+        service: 'arena/meldekort-api',
+        error: harDPResult.error,
+      });
+      return {
+        success: false,
+        status: 503,
+        error: 'Failed to fetch data from Arena',
+        details: {
+          arena: harDPResult.error,
+        },
+      };
+    }
+
+    if (harDPResult.data) {
+      logger.info('Bruker har DP - viser Arena-meldekort som dagpenger-meldekort', {
+        harDagpengerRedirectUrl: !!dpResult.data,
+      });
+      if (!dpResult.data) {
+        logger.warn(
+          'Bruker har DP, men dp-meldekort returnerte ingen redirectUrl - bruker Arena sin',
+        );
+      }
+      dagpengerData = flettArenaInnIDagpenger(dpResult.data, arenaData);
+      arenaData = undefined;
+    }
+  }
+
+  // dp-meldekort returnerer data også uten aktive meldekort (for å få redirectUrl),
+  // men dagpenger skal bare være med i resultatet når det finnes aktive meldekort
+  if (!harAktiveMeldekort(dagpengerData)) {
+    dagpengerData = undefined;
+  }
+
   // Sjekk om noen av de andre ytelsene har aktive meldekort
   const harAktiveYtelser =
-    harAktiveMeldekort(dpResult.data) ||
+    harAktiveMeldekort(dagpengerData) ||
     harAktiveMeldekort(aapResult.data) ||
     harAktiveMeldekort(tpResult.data);
 
@@ -155,7 +207,7 @@ export async function getMeldekortData(
   const result: MeldekortDataResult = {
     success: true,
     data: {
-      ...(dpResult.data && { dagpenger: dpResult.data }),
+      ...(dagpengerData && { dagpenger: dagpengerData }),
       ...(aapResult.data && { aap: aapResult.data }),
       ...(tpResult.data && { tiltakspenger: tpResult.data }),
       ...(arenaData && { arena: arenaData }),
@@ -164,7 +216,7 @@ export async function getMeldekortData(
   };
 
   logger.info('Successfully fetched meldekort data from all services', {
-    hasDP: !!dpResult.data,
+    hasDP: !!dagpengerData,
     hasAAP: !!aapResult.data,
     hasTP: !!tpResult.data,
     hasArena: !!arenaData,

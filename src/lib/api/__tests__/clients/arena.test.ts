@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { hentMeldekortDataFraArena } from '../../clients/arena';
+import { hentHarDPFraArena, hentMeldekortDataFraArena } from '../../clients/arena';
 import type { ArenaMeldekortResponse } from '../../../types/meldekort';
 
 // Mock @navikt/oasis
@@ -221,6 +221,66 @@ describe('arena', () => {
 
       expect(result.success).toBe(false);
       expect(result.error).toContain('Network error');
+    });
+  });
+
+  describe('hentHarDPFraArena', () => {
+    beforeEach(async () => {
+      const { requestTokenxOboToken } = await import('@navikt/oasis');
+      vi.mocked(requestTokenxOboToken).mockResolvedValue({ ok: true, token: 'test-token' });
+    });
+
+    it('returnerer true når /hardp svarer 307, uten å følge redirect', async () => {
+      vi.mocked(fetch).mockResolvedValue({ ok: false, status: 307 } as Response);
+
+      const result = await hentHarDPFraArena('test-obo-token');
+
+      expect(result).toEqual({ success: true, data: true });
+      expect(fetch).toHaveBeenCalledWith(
+        'https://arena-test.nav.no/api/hardp',
+        expect.objectContaining({
+          redirect: 'manual',
+          headers: { Authorization: 'Bearer test-token' },
+        }),
+      );
+    });
+
+    it('returnerer false når /hardp svarer 200', async () => {
+      vi.mocked(fetch).mockResolvedValue({ ok: true, status: 200 } as Response);
+
+      const result = await hentHarDPFraArena('test-obo-token');
+
+      expect(result).toEqual({ success: true, data: false });
+    });
+
+    it('returnerer feil når /hardp svarer med feilstatus', async () => {
+      vi.mocked(fetch).mockResolvedValue({ ok: false, status: 500 } as Response);
+
+      const result = await hentHarDPFraArena('test-obo-token');
+
+      expect(result).toEqual({ success: false, error: 'Arena hardp returned 500' });
+    });
+
+    it('returnerer feil når TokenX exchange feiler', async () => {
+      const { requestTokenxOboToken } = await import('@navikt/oasis');
+      vi.mocked(requestTokenxOboToken).mockResolvedValue({
+        ok: false,
+        error: new Error('Token exchange failed'),
+      });
+
+      const result = await hentHarDPFraArena('test-obo-token');
+
+      expect(result.success).toBe(false);
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    it('returnerer false i mock mode', async () => {
+      vi.stubEnv('ENFORCE_LOGIN', 'false');
+
+      const result = await hentHarDPFraArena('test-obo-token');
+
+      expect(result).toEqual({ success: true, data: false });
+      expect(fetch).not.toHaveBeenCalled();
     });
   });
 });

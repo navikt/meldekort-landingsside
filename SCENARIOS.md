@@ -31,6 +31,9 @@ To ytelser (AAP og tiltakspenger) har aktive meldekort → viser landingsside me
 **`?scenario=tp-og-arena`**
 Tiltakspenger og Arena (felles meldekort) har aktive meldekort → viser landingsside med begge
 
+**`?scenario=tp-og-arena-med-dp`**
+Som `tp-og-arena`, men meldekort-api `/hardp` svarer 307 (bruker har DP) → Arena-meldekortene vises som dagpenger
+
 **`?scenario=alle-ytelser`**
 Alle tre ytelser har aktive meldekort → viser landingsside med alle tre
 

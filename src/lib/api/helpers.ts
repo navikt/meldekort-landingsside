@@ -85,6 +85,25 @@ export function harAktiveMeldekort(data: MeldekortData | undefined): boolean {
 }
 
 /**
+ * Fletter Arena-meldekort inn i dagpenger når bruker egentlig er dagpengebruker
+ * (meldekort-api /hardp svarte 307). Lenken er redirectUrl fra dp-meldekort
+ * (hentMeldekortDataFraDP), også når dagpenger selv ikke har aktive meldekort.
+ * Mangler dp-data (204), brukes Arena sin redirectUrl.
+ */
+export function flettArenaInnIDagpenger(
+  dagpenger: MeldekortData | undefined,
+  arena: MeldekortData | undefined,
+): MeldekortData | undefined {
+  if (!arena) return dagpenger;
+  if (!dagpenger) return arena;
+  return {
+    harInnsendteMeldekort: dagpenger.harInnsendteMeldekort || arena.harInnsendteMeldekort,
+    meldekortTilUtfylling: [...dagpenger.meldekortTilUtfylling, ...arena.meldekortTilUtfylling],
+    redirectUrl: dagpenger.redirectUrl,
+  };
+}
+
+/**
  * Validerer at data matcher MeldekortData typen.
  */
 export function validerMeldekortData(data: unknown): data is MeldekortData {
