@@ -34,9 +34,142 @@ vi.mock('@navikt/oasis', () => ({
 }));
 
 describe('meldekort API endpoint', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks();
     vi.stubEnv('ENFORCE_LOGIN', 'true');
+
+    // Arena kalles alltid - standard er at brukeren ikke finnes i Arena
+    const { hentMeldekortDataFraArena } = await import('../../../lib/api/clients/arena');
+    vi.mocked(hentMeldekortDataFraArena).mockResolvedValue({ success: true });
+  });
+
+  const tpMedAktivtMeldekort = {
+    harInnsendteMeldekort: false,
+    meldekortTilUtfylling: [
+      { kanSendesFra: '2026-03-10', kanFyllesUtFra: null, fristForInnsending: '2026-03-24' },
+    ],
+    redirectUrl: 'https://www.nav.no/tiltakspenger/meldekort',
+  };
+
+  const arenaMedAktivtMeldekort = {
+    harInnsendteMeldekort: true,
+    meldekortTilUtfylling: [
+      {
+        fraOgMed: '2026-03-02',
+        tilOgMed: '2026-03-15',
+        uke: '10-11',
+        kanSendesFra: '2026-03-14',
+        kanFyllesUtFra: '2026-03-14',
+        fristForInnsending: '2026-03-23',
+        etterregistrering: false,
+      },
+    ],
+    redirectUrl: '/felles-meldekort',
+  };
+
+  const mockContext = () =>
+    ({
+      request: { headers: new Headers() },
+      url: new URL('http://localhost:4321/api/meldekort'),
+    }) as unknown as APIContext;
+
+  describe('arena sammen med andre ytelser', () => {
+    it('skal hente arena selv om en annen ytelse har aktive meldekort', async () => {
+      const { hentMeldekortDataFraDP } = await import('../../../lib/api/clients/dagpenger');
+      const { hentMeldekortDataFraAAP } = await import(
+        '../../../lib/api/clients/arbeidsavklaringspenger'
+      );
+      const { hentMeldekortDataFraTP } = await import('../../../lib/api/clients/tiltakspenger');
+      const { hentMeldekortDataFraArena } = await import('../../../lib/api/clients/arena');
+      const { getToken } = await import('@navikt/oasis');
+
+      vi.mocked(getToken).mockReturnValue('test-token');
+      vi.mocked(hentMeldekortDataFraDP).mockResolvedValue({ success: true });
+      vi.mocked(hentMeldekortDataFraAAP).mockResolvedValue({ success: true });
+      vi.mocked(hentMeldekortDataFraTP).mockResolvedValue({
+        success: true,
+        data: tpMedAktivtMeldekort,
+      });
+      vi.mocked(hentMeldekortDataFraArena).mockResolvedValue({
+        success: true,
+        data: arenaMedAktivtMeldekort,
+      });
+
+      const response = await GET(mockContext());
+
+      expect(hentMeldekortDataFraArena).toHaveBeenCalledWith('test-token');
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.tiltakspenger).toEqual(tpMedAktivtMeldekort);
+      expect(body.arena).toEqual({
+        harInnsendteMeldekort: true,
+        meldekortTilUtfylling: [
+          {
+            kanSendesFra: '2026-03-14',
+            kanFyllesUtFra: '2026-03-14',
+            fristForInnsending: '2026-03-23',
+          },
+        ],
+        redirectUrl: '/felles-meldekort',
+      });
+    });
+
+    it('skal redirecte til ytelsen når arena ikke har aktive meldekort', async () => {
+      const { hentMeldekortDataFraDP } = await import('../../../lib/api/clients/dagpenger');
+      const { hentMeldekortDataFraAAP } = await import(
+        '../../../lib/api/clients/arbeidsavklaringspenger'
+      );
+      const { hentMeldekortDataFraTP } = await import('../../../lib/api/clients/tiltakspenger');
+      const { hentMeldekortDataFraArena } = await import('../../../lib/api/clients/arena');
+      const { getToken } = await import('@navikt/oasis');
+
+      vi.mocked(getToken).mockReturnValue('test-token');
+      vi.mocked(hentMeldekortDataFraDP).mockResolvedValue({ success: true });
+      vi.mocked(hentMeldekortDataFraAAP).mockResolvedValue({ success: true });
+      vi.mocked(hentMeldekortDataFraTP).mockResolvedValue({
+        success: true,
+        data: tpMedAktivtMeldekort,
+      });
+      vi.mocked(hentMeldekortDataFraArena).mockResolvedValue({
+        success: true,
+        data: {
+          harInnsendteMeldekort: false,
+          meldekortTilUtfylling: [],
+          redirectUrl: '/felles-meldekort',
+        },
+      });
+
+      const response = await GET(mockContext());
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get('Location')).toBe('https://www.nav.no/tiltakspenger/meldekort');
+    });
+
+    it('skal returnere 503 når arena feiler selv om en annen ytelse har aktive meldekort', async () => {
+      const { hentMeldekortDataFraDP } = await import('../../../lib/api/clients/dagpenger');
+      const { hentMeldekortDataFraAAP } = await import(
+        '../../../lib/api/clients/arbeidsavklaringspenger'
+      );
+      const { hentMeldekortDataFraTP } = await import('../../../lib/api/clients/tiltakspenger');
+      const { hentMeldekortDataFraArena } = await import('../../../lib/api/clients/arena');
+      const { getToken } = await import('@navikt/oasis');
+
+      vi.mocked(getToken).mockReturnValue('test-token');
+      vi.mocked(hentMeldekortDataFraDP).mockResolvedValue({ success: true });
+      vi.mocked(hentMeldekortDataFraAAP).mockResolvedValue({ success: true });
+      vi.mocked(hentMeldekortDataFraTP).mockResolvedValue({
+        success: true,
+        data: tpMedAktivtMeldekort,
+      });
+      vi.mocked(hentMeldekortDataFraArena).mockResolvedValue({
+        success: false,
+        error: 'Arena API returned 500',
+      });
+
+      const response = await GET(mockContext());
+
+      expect(response.status).toBe(503);
+    });
   });
 
   afterEach(() => {

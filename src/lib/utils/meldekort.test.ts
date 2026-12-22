@@ -199,6 +199,35 @@ describe('skalViseLenker', () => {
     vi.setSystemTime(new Date('2026-03-20T13:00:00Z'));
   });
 
+  it('viser arena-kort sammen med tiltakspenger', () => {
+    const data: AlleMeldekortData = {
+      tiltakspenger: {
+        harInnsendteMeldekort: false,
+        meldekortTilUtfylling: [
+          { kanSendesFra: '2026-03-10', kanFyllesUtFra: null, fristForInnsending: '2026-03-24' },
+        ],
+        redirectUrl: 'https://tiltakspenger.url',
+      },
+      arena: {
+        harInnsendteMeldekort: true,
+        meldekortTilUtfylling: [],
+        redirectUrl: '/felles-meldekort',
+      },
+    };
+
+    const visning = skalViseLenker(data);
+
+    expect(visning.sende).toEqual([
+      {
+        url: 'https://tiltakspenger.url',
+        ytelse: 'tiltakspenger',
+        dato: '2026-03-24',
+        harOgsaInnsendte: false,
+      },
+    ]);
+    expect(visning.se).toEqual([{ url: '/felles-meldekort', ytelse: 'arena', dato: undefined }]);
+  });
+
   it('viser "Send inn" kort når meldekort kan sendes', () => {
     const data: AlleMeldekortData = {
       dagpenger: {

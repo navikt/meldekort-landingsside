@@ -32,7 +32,7 @@ function validerArenaData(data: unknown): data is ArenaMeldekortResponse {
 
 /**
  * Henter meldekortdata fra arena (meldekort-api).
- * Kalles kun når ingen ytelser (dp/aap/tp) har aktive meldekort.
+ * Kalles alltid, parallelt med dp/aap/tp.
  */
 export async function hentMeldekortDataFraArena(
   oboToken: string,

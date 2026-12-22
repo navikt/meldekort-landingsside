@@ -14,6 +14,7 @@ interface YtelseData {
   dagpenger?: MeldekortData | undefined;
   aap?: MeldekortData | undefined;
   tiltakspenger?: MeldekortData | undefined;
+  arena?: MeldekortData | undefined;
   redirectUrl?: string;
 }
 
@@ -134,7 +135,7 @@ export async function fetchWithTimeout(
  * - Ellers → returner JSON med meldekortdata for alle ytelser
  */
 export function handleMeldekortResponse(ytelseData: YtelseData): Response {
-  const { dagpenger, aap, tiltakspenger, redirectUrl } = ytelseData;
+  const { dagpenger, aap, tiltakspenger, arena, redirectUrl } = ytelseData;
 
   // Tell antall ytelser med aktive meldekort
   const ytelserMedAktiveMeldekort = [
@@ -143,11 +144,20 @@ export function handleMeldekortResponse(ytelseData: YtelseData): Response {
       data: dagpenger,
       active: harAktiveMeldekort(dagpenger),
     },
-    { name: 'aap', data: aap, active: harAktiveMeldekort(aap) },
+    {
+      name: 'aap',
+      data: aap,
+      active: harAktiveMeldekort(aap),
+    },
     {
       name: 'tiltakspenger',
       data: tiltakspenger,
       active: harAktiveMeldekort(tiltakspenger),
+    },
+    {
+      name: 'arena',
+      data: arena,
+      active: harAktiveMeldekort(arena),
     },
   ].filter((ytelse) => ytelse.active);
 
@@ -203,6 +213,7 @@ export function handleMeldekortResponse(ytelseData: YtelseData): Response {
     ...(dagpenger && { dagpenger }),
     ...(aap && { aap }),
     ...(tiltakspenger && { tiltakspenger }),
+    ...(arena && { arena }),
   };
 
   return new Response(JSON.stringify(alleMeldekort), {

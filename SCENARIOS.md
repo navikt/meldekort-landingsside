@@ -28,6 +28,9 @@ Kun tiltakspenger har aktive meldekort → redirect til tiltakspenger
 **`?scenario=aap-og-tp`**
 To ytelser (AAP og tiltakspenger) har aktive meldekort → viser landingsside med begge
 
+**`?scenario=tp-og-arena`**
+Tiltakspenger og Arena (felles meldekort) har aktive meldekort → viser landingsside med begge
+
 **`?scenario=alle-ytelser`**
 Alle tre ytelser har aktive meldekort → viser landingsside med alle tre
 

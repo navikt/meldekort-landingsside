@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { trackEvent, trackYtelseNavigasjon, type TrackEventProps } from '../lib/utils/analytics';
+import type { Ytelse } from '../lib/types/meldekort';
 
 /**
  * React hook for analytics tracking.
@@ -8,7 +9,7 @@ import { trackEvent, trackYtelseNavigasjon, type TrackEventProps } from '../lib/
 export function useAnalytics() {
   const handleYtelseNavigasjon = useCallback(
     (
-      ytelse: 'dagpenger' | 'aap' | 'tiltakspenger',
+      ytelse: Ytelse,
       kortType: 'se' | 'sende' | 'fyllUt',
       url: string,
     ) => {

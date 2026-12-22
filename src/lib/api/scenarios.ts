@@ -9,6 +9,7 @@ export interface ScenarioData {
   dagpenger?: MeldekortData | undefined;
   aap?: MeldekortData | undefined;
   tiltakspenger?: MeldekortData | undefined;
+  arena?: MeldekortData | undefined;
   redirectUrl?: string;
 }
 
@@ -119,6 +120,34 @@ export const scenarios = {
         },
       ],
       redirectUrl: 'https://www.nav.no/tiltakspenger/meldekort',
+    } as MeldekortData,
+  },
+
+  // Tiltakspenger og Arena har aktive meldekort (landingsside)
+  'tp-og-arena': {
+    dagpenger: undefined,
+    aap: undefined,
+    tiltakspenger: {
+      harInnsendteMeldekort: false,
+      meldekortTilUtfylling: [
+        {
+          kanSendesFra: '2026-03-10',
+          kanFyllesUtFra: null,
+          fristForInnsending: '2026-03-24',
+        },
+      ],
+      redirectUrl: 'https://www.nav.no/tiltakspenger/meldekort',
+    } as MeldekortData,
+    arena: {
+      harInnsendteMeldekort: true,
+      meldekortTilUtfylling: [
+        {
+          kanSendesFra: '2026-03-14',
+          kanFyllesUtFra: '2026-03-14',
+          fristForInnsending: '2026-03-23',
+        },
+      ],
+      redirectUrl: '/felles-meldekort',
     } as MeldekortData,
   },
 
@@ -271,6 +300,7 @@ export const scenarioMetadata = [
     items: [
       { name: 'default', description: 'Standard mock data (alle tre ytelser)' },
       { name: 'aap-og-tp', description: 'To ytelser (AAP og tiltakspenger)' },
+      { name: 'tp-og-arena', description: 'Tiltakspenger og meldekort i Arena' },
       { name: 'alle-ytelser', description: 'Alle tre ytelser har aktive meldekort' },
     ],
   },

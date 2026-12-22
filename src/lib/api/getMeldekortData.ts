@@ -5,7 +5,7 @@ import { hentMeldekortDataFraArena } from './clients/arena';
 import { shouldUseMockData, harAktiveMeldekort, isValidRedirectUrl } from './helpers';
 import { getScenario } from './scenarios';
 import { logger } from '../utils/logger';
-import type { AlleMeldekortData } from '../types/meldekort';
+import type { AlleMeldekortData, ArenaMeldekortResponse, MeldekortData } from '../types/meldekort';
 
 export interface MeldekortDataResult {
   success: true;
@@ -41,6 +41,7 @@ export async function getMeldekortData(
         ...(scenarioData.dagpenger && { dagpenger: scenarioData.dagpenger }),
         ...(scenarioData.aap && { aap: scenarioData.aap }),
         ...(scenarioData.tiltakspenger && { tiltakspenger: scenarioData.tiltakspenger }),
+        ...(scenarioData.arena && { arena: scenarioData.arena }),
       },
       ...(scenarioData.redirectUrl && { redirectUrl: scenarioData.redirectUrl }),
     };
@@ -61,11 +62,13 @@ export async function getMeldekortData(
     };
   }
 
-  // Hent data fra alle ytelser parallelt
-  const [dpResult, aapResult, tpResult] = await Promise.all([
+  // Hent data fra alle ytelser parallelt. Arena hentes alltid, siden en bruker kan ha
+  // meldekort i Arena samtidig som meldekort for f.eks. tiltakspenger.
+  const [dpResult, aapResult, tpResult, arenaResult] = await Promise.all([
     hentMeldekortDataFraDP(actualToken),
     hentMeldekortDataFraAAP(actualToken),
     hentMeldekortDataFraTP(actualToken),
+    hentMeldekortDataFraArena(actualToken),
   ]);
 
   // Sjekk om noen API-kall feilet
@@ -99,54 +102,55 @@ export async function getMeldekortData(
     };
   }
 
-  // Sjekk om noen ytelser har aktive meldekort
+  // Hvis arena-kallet feiler, returner teknisk feil. Uten Arena-data kan vi ikke vite om
+  // brukeren har Arena-meldekort, og vi risikerer å sende brukeren feil vei.
+  if (!arenaResult.success) {
+    logger.error('Arena-kall (meldekort-api) feilet', {
+      service: 'arena/meldekort-api',
+      error: arenaResult.error,
+    });
+    return {
+      success: false,
+      status: 503,
+      error: 'Failed to fetch data from Arena',
+      details: {
+        arena: arenaResult.error,
+      },
+    };
+  }
+
+  // Valider redirectUrl fra arena før vi bruker den
+  let arenaData: MeldekortData | undefined;
+  if (arenaResult.data) {
+    const arenaRedirectUrl = arenaResult.data.redirectUrl;
+
+    // Arena returnerer tom string når det ikke er noen redirect
+    if (arenaRedirectUrl === '') {
+      logger.info('Arena returnerte tom redirectUrl - ingen redirect tilgjengelig');
+    } else if (isValidRedirectUrl(arenaRedirectUrl)) {
+      arenaData = tilMeldekortData(arenaResult.data);
+      logger.info('Arena returnerte gyldig redirectUrl', {
+        redirectUrl: arenaRedirectUrl,
+        type: arenaRedirectUrl.startsWith('/') ? 'relative' : 'absolute',
+      });
+    } else {
+      // Ugyldig redirectUrl fra arena - logg og fortsett uten arena
+      logger.warn('Ugyldig redirectUrl fra arena - må være sikker intern NAV URL', {
+        redirectUrl: arenaRedirectUrl,
+      });
+    }
+  }
+
+  // Sjekk om noen av de andre ytelsene har aktive meldekort
   const harAktiveYtelser =
     harAktiveMeldekort(dpResult.data) ||
     harAktiveMeldekort(aapResult.data) ||
     harAktiveMeldekort(tpResult.data);
 
-  // Hvis ingen ytelser har aktive meldekort, sjekk arena for redirectUrl
-  let redirectUrl: string | undefined;
-  if (!harAktiveYtelser) {
-    const arenaResult = await hentMeldekortDataFraArena(actualToken);
-
-    // Hvis arena-kallet feiler, returner teknisk feil
-    if (!arenaResult.success) {
-      logger.error('Arena-kall (meldekort-api) feilet', {
-        service: 'arena/meldekort-api',
-        error: arenaResult.error,
-      });
-      return {
-        success: false,
-        status: 503,
-        error: 'Failed to fetch data from Arena',
-        details: {
-          arena: arenaResult.error,
-        },
-      };
-    }
-    if (arenaResult.data) {
-      // Valider redirectUrl før vi bruker den
-      const arenaRedirectUrl = arenaResult.data.redirectUrl;
-
-      // Arena returnerer tom string når det ikke er noen redirect
-      if (arenaRedirectUrl === '') {
-        // Ingen redirect - fortsett uten (vis tom landingsside)
-        logger.info('Arena returnerte tom redirectUrl - ingen redirect tilgjengelig');
-      } else if (isValidRedirectUrl(arenaRedirectUrl)) {
-        redirectUrl = arenaRedirectUrl;
-        logger.info('Arena returnerte gyldig redirectUrl', {
-          redirectUrl: arenaRedirectUrl,
-          type: arenaRedirectUrl.startsWith('/') ? 'relative' : 'absolute',
-        });
-      } else {
-        // Ugyldig redirectUrl fra arena - logg og fortsett uten (vis tom landingsside)
-        logger.warn('Ugyldig redirectUrl fra arena - må være sikker intern NAV URL', {
-          redirectUrl: arenaRedirectUrl,
-        });
-      }
-    }
-  }
+  // Hvis ingen andre ytelser har aktive meldekort, send brukeren til arena (felles-meldekort)
+  // dersom arena har en redirectUrl. Ellers vises arena som et eget kort på landingssiden
+  // når brukeren har aktive Arena-meldekort.
+  const redirectUrl = !harAktiveYtelser ? arenaData?.redirectUrl : undefined;
 
   const result: MeldekortDataResult = {
     success: true,
@@ -154,6 +158,7 @@ export async function getMeldekortData(
       ...(dpResult.data && { dagpenger: dpResult.data }),
       ...(aapResult.data && { aap: aapResult.data }),
       ...(tpResult.data && { tiltakspenger: tpResult.data }),
+      ...(arenaData && { arena: arenaData }),
     },
     ...(redirectUrl && { redirectUrl }),
   };
@@ -162,8 +167,26 @@ export async function getMeldekortData(
     hasDP: !!dpResult.data,
     hasAAP: !!aapResult.data,
     hasTP: !!tpResult.data,
+    hasArena: !!arenaData,
     hasRedirectUrl: !!redirectUrl,
   });
 
   return result;
+}
+
+/**
+ * Konverterer Arena-respons til felles MeldekortData-format.
+ */
+function tilMeldekortData(arena: ArenaMeldekortResponse): MeldekortData {
+  return {
+    harInnsendteMeldekort: arena.harInnsendteMeldekort,
+    meldekortTilUtfylling: arena.meldekortTilUtfylling.map(
+      ({ kanSendesFra, kanFyllesUtFra, fristForInnsending }) => ({
+        kanSendesFra,
+        kanFyllesUtFra,
+        fristForInnsending,
+      }),
+    ),
+    redirectUrl: arena.redirectUrl,
+  };
 }
