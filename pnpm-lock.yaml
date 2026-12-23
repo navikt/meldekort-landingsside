@@ -211,7 +211,7 @@ importers:
         version: 8.18.0(vitest@5.1.2)
       '@sanity/types':
         specifier: ^7.0.0
-        version: 7.0.0(@types/react@19.3.4)(vitest@5.1.2)
+        version: 7.1.0(@types/react@19.3.4)(vitest@5.1.2)
       astro:
         specifier: ^7.2.10
         version: 7.5.2(@types/node@26.6.11)(yaml@2.9.1)
@@ -220,7 +220,7 @@ importers:
         version: 4.4.0
       groq:
         specifier: ^7.0.0
-        version: 7.0.0
+        version: 7.1.0
       react:
         specifier: ^19.2.8
         version: 19.3.1
@@ -1170,8 +1170,11 @@ packages:
     resolution: {integrity: sha512-TnTpFoVOpiapDOHgEYwKcqjSB/Pp9ze3WJAX5BJ9BbXrT0bO+XtgoE8XKTszkI3rg8iZcxFPBrEvicZIi9CiHw==}
     engines: {node: '>=22.12.0'}
 
-  '@sanity/types@7.0.0':
-    resolution: {integrity: sha512-rx/B5M+ik/HFDZjWnRqlyGYj3dPNKFWPtK/2wpWMwCO35xPGg6k+uLElbrqHF2Avp+6GmLbMP88D8Lg1+zxCtQ==}
+  '@sanity/media-library-types@2.0.0':
+    resolution: {integrity: sha512-Z4Jk7r8tsQQmRc6yt7+BbwvX/KuLp8/mbFsiFWO3K27yzNToT2vJU4xorEPnna3SR3SXhh24Df4tVj87yN+0yQ==}
+
+  '@sanity/types@7.1.0':
+    resolution: {integrity: sha512-K1yTKe0G8+95MXHIsGHK5egUDLbatkLRTdxMLXu2VNEDJUwB2U48bL9hJ0hhG2uvKjGGCEfTIvrO/HFa0tS99A==}
     engines: {node: '>=22.21'}
     peerDependencies:
       '@types/react': '*'
@@ -1800,8 +1803,8 @@ packages:
   github-slugger@2.0.0:
     resolution: {integrity: sha512-IaOQ9puYtjrkq7Y0Ygl9KDZnrf/aiUJYUpVf89y8kyaxbRG7Y1SrX/jaumrv81vc61+kiMempujsM3Yw7w5qcw==}
 
-  groq@7.0.0:
-    resolution: {integrity: sha512-xqYVaQTR9CpJUyI6Pt+cXC8D7Rck8Prxhm31bw74xreYtH0qV+FUKQuoJU6cRJ9anZ8qM807xk/kkNorCLf8ig==}
+  groq@7.1.0:
+    resolution: {integrity: sha512-6A0/9rTCytITFIsig8Q7GmV8fXKwjcN7rYTP8A7jmC4n2YGn5DiErdxEwLmGIKcMGWjnzXvlWmHDI6eCzXuD2w==}
     engines: {node: '>=22.21'}
 
   h3@1.15.11:
@@ -3593,9 +3596,12 @@ snapshots:
     transitivePeerDependencies:
       - vitest
 
-  '@sanity/types@7.0.0(@types/react@19.3.4)(vitest@5.1.2)':
+  '@sanity/media-library-types@2.0.0': {}
+
+  '@sanity/types@7.1.0(@types/react@19.3.4)(vitest@5.1.2)':
     dependencies:
       '@sanity/client': 8.18.0(vitest@5.1.2)
+      '@sanity/media-library-types': 2.0.0
       '@types/react': 19.3.4
     transitivePeerDependencies:
       - vitest
@@ -4253,7 +4259,7 @@ snapshots:
 
   github-slugger@2.0.0: {}
 
-  groq@7.0.0: {}
+  groq@7.1.0: {}
 
   h3@1.15.11:
     dependencies:
