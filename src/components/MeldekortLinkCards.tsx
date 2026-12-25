@@ -1,5 +1,5 @@
 import { LinkCard, Tag } from '@navikt/ds-react';
-import type { LenkeInfo, LenkeVisning } from '../lib/types/meldekort';
+import type { LenkeInfo, LenkeVisning, Ytelse } from '../lib/types/meldekort';
 import { erstattPlassholdere } from '../lib/utils/meldekort';
 import type { SUPPORTED_LANGUAGES } from '../lib/language';
 import type { Ytelser } from '../lib/sanity';
@@ -36,7 +36,7 @@ interface MeldekortLinkCardProps {
   tilleggstekst?: string;
   language: Language;
   onNavigate: (
-    ytelse: 'dagpenger' | 'aap' | 'tiltakspenger',
+    ytelse: Ytelse,
     kortType: 'se' | 'sende' | 'fyllUt',
     url: string,
   ) => void;

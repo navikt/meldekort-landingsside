@@ -210,6 +210,7 @@ export function skalViseLenker(data: AlleMeldekortData): LenkeVisning {
       { data: data.dagpenger, ytelse: 'dagpenger', sjekkFyllUt: false },
       { data: data.tiltakspenger, ytelse: 'tiltakspenger', sjekkFyllUt: false },
       { data: data.aap, ytelse: 'aap', sjekkFyllUt: true },
+      { data: data.arena, ytelse: 'arena', sjekkFyllUt: false },
     ];
 
   for (const { data: ytelseData, ytelse, sjekkFyllUt } of ytelser) {

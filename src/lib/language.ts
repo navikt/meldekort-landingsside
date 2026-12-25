@@ -26,6 +26,8 @@ export function getLanguageFromCookie(cookieString: string | null): DecoratorLoc
 export const translations = {
   nb: {
     tittel: 'Meldekortene dine',
+    // Brukes hvis ytelser.arena mangler i Sanity
+    arenaYtelse: 'andre meldekort',
     feilmelding: {
       tittel: 'Teknisk feil',
       beskrivelse: 'Vi opplever tekniske problemer. Vennligst prøv igjen senere.',
@@ -33,6 +35,7 @@ export const translations = {
   },
   en: {
     tittel: 'Your employment status forms',
+    arenaYtelse: 'other employment status forms',
     feilmelding: {
       tittel: 'Technical error',
       beskrivelse: 'We are experiencing technical difficulties. Please try again later.',

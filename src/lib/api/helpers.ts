@@ -14,6 +14,7 @@ interface YtelseData {
   dagpenger?: MeldekortData | undefined;
   aap?: MeldekortData | undefined;
   tiltakspenger?: MeldekortData | undefined;
+  arena?: MeldekortData | undefined;
   redirectUrl?: string;
 }
 
@@ -84,6 +85,25 @@ export function harAktiveMeldekort(data: MeldekortData | undefined): boolean {
 }
 
 /**
+ * Fletter Arena-meldekort inn i dagpenger når bruker egentlig er dagpengebruker
+ * (meldekort-api /hardp svarte 307). Lenken er redirectUrl fra dp-meldekort
+ * (hentMeldekortDataFraDP), også når dagpenger selv ikke har aktive meldekort.
+ * Mangler dp-data (204), brukes Arena sin redirectUrl.
+ */
+export function flettArenaInnIDagpenger(
+  dagpenger: MeldekortData | undefined,
+  arena: MeldekortData | undefined,
+): MeldekortData | undefined {
+  if (!arena) return dagpenger;
+  if (!dagpenger) return arena;
+  return {
+    harInnsendteMeldekort: dagpenger.harInnsendteMeldekort || arena.harInnsendteMeldekort,
+    meldekortTilUtfylling: [...dagpenger.meldekortTilUtfylling, ...arena.meldekortTilUtfylling],
+    redirectUrl: dagpenger.redirectUrl,
+  };
+}
+
+/**
  * Validerer at data matcher MeldekortData typen.
  */
 export function validerMeldekortData(data: unknown): data is MeldekortData {
@@ -129,12 +149,12 @@ export async function fetchWithTimeout(
 
 /**
  * Håndterer redirect/response logikk basert på antall aktive ytelser.
- * - Hvis 0 ytelser har aktive meldekort OG redirectUrl er satt → HTTP 307 redirect til redirectUrl
+ * - Hvis ingen ytelser (utenom arena) har aktive meldekort OG redirectUrl er satt → HTTP 307 redirect til redirectUrl
  * - Hvis kun 1 ytelse har aktive meldekort → HTTP 307 redirect til den ytelsens URL
  * - Ellers → returner JSON med meldekortdata for alle ytelser
  */
 export function handleMeldekortResponse(ytelseData: YtelseData): Response {
-  const { dagpenger, aap, tiltakspenger, redirectUrl } = ytelseData;
+  const { dagpenger, aap, tiltakspenger, arena, redirectUrl } = ytelseData;
 
   // Tell antall ytelser med aktive meldekort
   const ytelserMedAktiveMeldekort = [
@@ -143,16 +163,29 @@ export function handleMeldekortResponse(ytelseData: YtelseData): Response {
       data: dagpenger,
       active: harAktiveMeldekort(dagpenger),
     },
-    { name: 'aap', data: aap, active: harAktiveMeldekort(aap) },
+    {
+      name: 'aap',
+      data: aap,
+      active: harAktiveMeldekort(aap),
+    },
     {
       name: 'tiltakspenger',
       data: tiltakspenger,
       active: harAktiveMeldekort(tiltakspenger),
     },
+    {
+      name: 'arena',
+      data: arena,
+      active: harAktiveMeldekort(arena),
+    },
   ].filter((ytelse) => ytelse.active);
 
-  // Hvis 0 ytelser har aktive meldekort OG redirectUrl finnes, redirect til den (arena/felles-meldekort)
-  if (ytelserMedAktiveMeldekort.length === 0 && redirectUrl) {
+  // Hvis ingen andre ytelser enn arena har aktive meldekort OG redirectUrl finnes, redirect til
+  // den (arena/felles-meldekort) uendret, slik at relative paths beholder origin (f.eks. i dev)
+  const kunArenaEllerIngenAktive = ytelserMedAktiveMeldekort.every(
+    (ytelse) => ytelse.name === 'arena',
+  );
+  if (kunArenaEllerIngenAktive && redirectUrl) {
     if (!isValidRedirectUrl(redirectUrl)) {
       logger.error('Invalid redirect URL from arena - must be safe internal NAV URL', {
         redirectUrl,
@@ -203,6 +236,7 @@ export function handleMeldekortResponse(ytelseData: YtelseData): Response {
     ...(dagpenger && { dagpenger }),
     ...(aap && { aap }),
     ...(tiltakspenger && { tiltakspenger }),
+    ...(arena && { arena }),
   };
 
   return new Response(JSON.stringify(alleMeldekort), {
