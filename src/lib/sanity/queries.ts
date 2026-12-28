@@ -9,7 +9,8 @@ const getFieldsForLanguage = (language: string) => groq`
   "ytelser": {
     "dagpenger": ytelser.dagpenger[_key == "${language}"][0].value,
     "aap": ytelser.aap[_key == "${language}"][0].value,
-    "tiltakspenger": ytelser.tiltakspenger[_key == "${language}"][0].value
+    "tiltakspenger": ytelser.tiltakspenger[_key == "${language}"][0].value,
+    "arena": ytelser.arena[_key == "${language}"][0].value
   },
   "linkForASe": {
     "tittel": linkForASe.tittel[_key == "${language}"][0].value,

@@ -9,6 +9,7 @@ export interface Ytelser {
   dagpenger: string;
   aap: string;
   tiltakspenger: string;
+  arena: string;
 }
 
 export interface MeldekortLandingsside {

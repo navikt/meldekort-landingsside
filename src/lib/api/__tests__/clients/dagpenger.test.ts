@@ -142,7 +142,7 @@ describe('dagpenger', () => {
       expect(result.error).toBe('DP API returned invalid data structure');
     });
 
-    it('returnerer success uten data når bruker har ingen aktive meldekort', async () => {
+    it('returnerer data med redirectUrl selv når bruker har ingen aktive meldekort', async () => {
       const mockEmptyData: MeldekortData = {
         harInnsendteMeldekort: false,
         meldekortTilUtfylling: [],
@@ -164,7 +164,7 @@ describe('dagpenger', () => {
       const result = await hentMeldekortDataFraDP('test-obo-token');
 
       expect(result.success).toBe(true);
-      expect(result.data).toBeUndefined();
+      expect(result.data).toEqual(mockEmptyData);
     });
 
     it('returnerer feil når API config mangler', async () => {

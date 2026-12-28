@@ -227,7 +227,8 @@ Alle `redirectUrl` valideres før bruk for å forhindre open redirect-sårbarhet
 - **Dagpenger**: `hentMeldekortDataFraDP()` - Henter data fra `dp-meldekort` (`/meldekortstatus`)
 - **AAP**: `hentMeldekortDataFraAAP()` - Henter data fra `meldekort-backend` (`/api/meldekort-status`)
 - **Tiltakspenger**: `hentMeldekortDataFraTP()` - Henter data fra `tiltakspenger-meldekort-api` (`/landingsside/status`)
-- **Arena**: `hentMeldekortDataFraArena()` - Henter redirectUrl fra `meldekort-api` (`/api/person/meldekortstatus`) - kalles kun når ingen ytelser har aktive meldekort
+- **Arena**: `hentMeldekortDataFraArena()` - Henter meldekort fra `meldekort-api` (`/api/person/meldekortstatus`) - kalles alltid, og vises som egen ytelse (felles meldekort)
+- **Arena /hardp**: `hentHarDPFraArena()` - Kalles når Arena har aktive meldekort. Svarer `meldekort-api` 307, er bruker dagpengebruker og Arena-meldekortene vises som dagpenger
 
 **Feilhåndtering**:
 

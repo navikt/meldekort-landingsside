@@ -9,6 +9,9 @@ export interface ScenarioData {
   dagpenger?: MeldekortData | undefined;
   aap?: MeldekortData | undefined;
   tiltakspenger?: MeldekortData | undefined;
+  arena?: MeldekortData | undefined;
+  /** Simulerer at meldekort-api /hardp svarer 307 (bruker har DP) */
+  harDP?: boolean;
   redirectUrl?: string;
 }
 
@@ -120,6 +123,61 @@ export const scenarios = {
       ],
       redirectUrl: 'https://www.nav.no/tiltakspenger/meldekort',
     } as MeldekortData,
+  },
+
+  // Tiltakspenger og Arena har aktive meldekort (landingsside)
+  'tp-og-arena': {
+    dagpenger: undefined,
+    aap: undefined,
+    tiltakspenger: {
+      harInnsendteMeldekort: false,
+      meldekortTilUtfylling: [
+        {
+          kanSendesFra: '2026-03-10',
+          kanFyllesUtFra: null,
+          fristForInnsending: '2026-03-24',
+        },
+      ],
+      redirectUrl: 'https://www.nav.no/tiltakspenger/meldekort',
+    } as MeldekortData,
+    arena: {
+      harInnsendteMeldekort: true,
+      meldekortTilUtfylling: [
+        {
+          kanSendesFra: '2026-03-14',
+          kanFyllesUtFra: '2026-03-14',
+          fristForInnsending: '2026-03-23',
+        },
+      ],
+      redirectUrl: 'https://www.nav.no/felles-meldekort',
+    } as MeldekortData,
+  },
+
+  // Tiltakspenger og Arena, men bruker har DP (/hardp = 307) - Arena vises som dagpenger
+  'tp-og-arena-med-dp': {
+    dagpenger: {
+      harInnsendteMeldekort: false,
+      meldekortTilUtfylling: [],
+      redirectUrl: 'https://www.nav.no/dagpenger/meldekort',
+    } as MeldekortData,
+    aap: undefined,
+    tiltakspenger: {
+      harInnsendteMeldekort: false,
+      meldekortTilUtfylling: [
+        {
+          kanSendesFra: '2026-03-10',
+          kanFyllesUtFra: null,
+          fristForInnsending: '2026-03-24',
+        },
+      ],
+      redirectUrl: 'https://www.nav.no/tiltakspenger/meldekort',
+    } as MeldekortData,
+    arena: {
+      harInnsendteMeldekort: true,
+      meldekortTilUtfylling: [],
+      redirectUrl: 'https://www.nav.no/felles-meldekort',
+    } as MeldekortData,
+    harDP: true,
   },
 
   // To ytelser har aktive meldekort (landingsside)
@@ -271,6 +329,11 @@ export const scenarioMetadata = [
     items: [
       { name: 'default', description: 'Standard mock data (alle tre ytelser)' },
       { name: 'aap-og-tp', description: 'To ytelser (AAP og tiltakspenger)' },
+      { name: 'tp-og-arena', description: 'Tiltakspenger og meldekort i Arena' },
+      {
+        name: 'tp-og-arena-med-dp',
+        description: 'Tiltakspenger og Arena, men bruker har DP (Arena vises som dagpenger)',
+      },
       { name: 'alle-ytelser', description: 'Alle tre ytelser har aktive meldekort' },
     ],
   },

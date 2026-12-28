@@ -4,6 +4,7 @@ import {
   isValidEventName,
 } from '@navikt/nav-dekoratoren-moduler';
 import type { DecoratorLocale, EventName } from '@navikt/nav-dekoratoren-moduler';
+import type { Ytelse } from '../types/meldekort';
 
 const SKJEMANAVN = 'meldekort-landingsside';
 
@@ -58,7 +59,7 @@ export function trackEvent(event: EventName | string, props: TrackEventProps = {
  * Tracker navigasjon til en ytelse.
  */
 export function trackYtelseNavigasjon(
-  ytelse: 'dagpenger' | 'aap' | 'tiltakspenger',
+  ytelse: Ytelse,
   kortType: 'se' | 'sende' | 'fyllUt',
   url: string,
 ) {

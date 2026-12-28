@@ -4,6 +4,7 @@ import {
   validerMeldekortData,
   fetchWithTimeout,
   handleMeldekortResponse,
+  flettArenaInnIDagpenger,
 } from '../helpers';
 import type { MeldekortData } from '../../types/meldekort';
 
@@ -59,6 +60,39 @@ describe('helpers', () => {
         redirectUrl: 'https://example.com',
       };
       expect(harAktiveMeldekort(data)).toBe(true);
+    });
+  });
+
+  describe('flettArenaInnIDagpenger', () => {
+    const arena = {
+      harInnsendteMeldekort: true,
+      meldekortTilUtfylling: [
+        { kanSendesFra: '2026-03-14', kanFyllesUtFra: null, fristForInnsending: '2026-03-23' },
+      ],
+      redirectUrl: 'https://www.nav.no/felles-meldekort',
+    };
+    const dagpenger = {
+      harInnsendteMeldekort: false,
+      meldekortTilUtfylling: [
+        { kanSendesFra: '2026-03-10', kanFyllesUtFra: null, fristForInnsending: '2026-03-24' },
+      ],
+      redirectUrl: 'https://example.com',
+    };
+
+    it('skal bruke arena-data som dagpenger når dagpenger mangler', () => {
+      expect(flettArenaInnIDagpenger(undefined, arena)).toEqual(arena);
+    });
+
+    it('skal returnere dagpenger uendret når arena mangler', () => {
+      expect(flettArenaInnIDagpenger(dagpenger, undefined)).toEqual(dagpenger);
+    });
+
+    it('skal flette meldekort og beholde dagpenger-lenken', () => {
+      expect(flettArenaInnIDagpenger(dagpenger, arena)).toEqual({
+        harInnsendteMeldekort: true,
+        meldekortTilUtfylling: [...dagpenger.meldekortTilUtfylling, ...arena.meldekortTilUtfylling],
+        redirectUrl: 'https://example.com',
+      });
     });
   });
 
@@ -418,6 +452,22 @@ describe('helpers', () => {
           harInnsendteMeldekort: false,
           meldekortTilUtfylling: [],
           redirectUrl: 'https://www.nav.no/tiltakspenger/meldekort',
+        },
+        redirectUrl: 'https://www.nav.no/felles-meldekort',
+      };
+
+      const response = handleMeldekortResponse(ytelseData);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get('Location')).toBe('https://www.nav.no/felles-meldekort');
+    });
+
+    it('skal bruke oppgitt redirectUrl uendret når kun arena har aktive meldekort', () => {
+      const ytelseData = {
+        arena: {
+          harInnsendteMeldekort: true,
+          meldekortTilUtfylling: [],
+          redirectUrl: 'https://www.nav.no/felles-meldekort',
         },
         redirectUrl: '/felles-meldekort',
       };

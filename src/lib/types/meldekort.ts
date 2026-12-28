@@ -12,7 +12,7 @@ export interface MeldekortData {
 
 /**
  * Arena-spesifikk type for respons fra meldekort-api.
- * Brukes kun for å hente redirectUrl når ingen ytelser har aktive meldekort.
+ * Konverteres til MeldekortData og vises som egen ytelse ("arena").
  */
 export interface ArenaMeldekortResponse {
   harInnsendteMeldekort: boolean;
@@ -34,9 +34,10 @@ export interface AlleMeldekortData {
   dagpenger?: MeldekortData;
   aap?: MeldekortData;
   tiltakspenger?: MeldekortData;
+  arena?: MeldekortData;
 }
 
-export type Ytelse = 'dagpenger' | 'aap' | 'tiltakspenger';
+export type Ytelse = 'dagpenger' | 'aap' | 'tiltakspenger' | 'arena';
 
 export interface LenkeInfo {
   url: string;

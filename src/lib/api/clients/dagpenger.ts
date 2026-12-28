@@ -70,11 +70,11 @@ export async function hentMeldekortDataFraDP(oboToken: string): Promise<ApiResul
       return { success: false, error };
     }
 
-    // Success - returner data selv om ingen aktive meldekort
-    // (tomt data er ikke en feil, bare at brukeren ikke har aktive meldekort)
+    // Returner data også når det ikke finnes aktive meldekort: redirectUrl trengs når
+    // Arena-meldekort skal vises som dagpenger (meldekort-api /hardp = 307).
     if (!data.harInnsendteMeldekort && data.meldekortTilUtfylling.length === 0) {
       logger.info('DP API returned successfully - no active meldekort');
-      return { success: true };
+      return { success: true, data };
     }
 
     logger.info('DP API returned successfully with meldekort data', {
