@@ -8,11 +8,7 @@ import type { Ytelse } from '../lib/types/meldekort';
  */
 export function useAnalytics() {
   const handleYtelseNavigasjon = useCallback(
-    (
-      ytelse: Ytelse,
-      kortType: 'se' | 'sende' | 'fyllUt',
-      url: string,
-    ) => {
+    (ytelse: Ytelse, kortType: 'se' | 'sende' | 'fyllUt', url: string) => {
       trackYtelseNavigasjon(ytelse, kortType, url);
     },
     [],

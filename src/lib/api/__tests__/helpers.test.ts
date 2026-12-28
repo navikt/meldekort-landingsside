@@ -69,14 +69,14 @@ describe('helpers', () => {
       meldekortTilUtfylling: [
         { kanSendesFra: '2026-03-14', kanFyllesUtFra: null, fristForInnsending: '2026-03-23' },
       ],
-      redirectUrl: '/felles-meldekort',
+      redirectUrl: 'https://www.nav.no/felles-meldekort',
     };
     const dagpenger = {
       harInnsendteMeldekort: false,
       meldekortTilUtfylling: [
         { kanSendesFra: '2026-03-10', kanFyllesUtFra: null, fristForInnsending: '2026-03-24' },
       ],
-      redirectUrl: 'https://www.nav.no/dagpenger/meldekort',
+      redirectUrl: 'https://example.com',
     };
 
     it('skal bruke arena-data som dagpenger når dagpenger mangler', () => {
@@ -91,7 +91,7 @@ describe('helpers', () => {
       expect(flettArenaInnIDagpenger(dagpenger, arena)).toEqual({
         harInnsendteMeldekort: true,
         meldekortTilUtfylling: [...dagpenger.meldekortTilUtfylling, ...arena.meldekortTilUtfylling],
-        redirectUrl: 'https://www.nav.no/dagpenger/meldekort',
+        redirectUrl: 'https://example.com',
       });
     });
   });
@@ -452,6 +452,22 @@ describe('helpers', () => {
           harInnsendteMeldekort: false,
           meldekortTilUtfylling: [],
           redirectUrl: 'https://www.nav.no/tiltakspenger/meldekort',
+        },
+        redirectUrl: 'https://www.nav.no/felles-meldekort',
+      };
+
+      const response = handleMeldekortResponse(ytelseData);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get('Location')).toBe('https://www.nav.no/felles-meldekort');
+    });
+
+    it('skal bruke oppgitt redirectUrl uendret når kun arena har aktive meldekort', () => {
+      const ytelseData = {
+        arena: {
+          harInnsendteMeldekort: true,
+          meldekortTilUtfylling: [],
+          redirectUrl: 'https://www.nav.no/felles-meldekort',
         },
         redirectUrl: '/felles-meldekort',
       };

@@ -156,3 +156,72 @@ export async function hentHarDPFraArena(oboToken: string): Promise<ApiResult<boo
     return { success: false, error: errorMsg };
   }
 }
+
+/** Meldegrupper som alltid kan (og må) sendes gjennom den nye DP-løsningen. */
+const DP_MELDEGRUPPER = new Set(['ARBS', 'DAGP']);
+
+interface ArenaPersonMeldekort {
+  meldegruppe?: string;
+}
+
+function tellIkkeDPMeldekort(liste: unknown): number {
+  if (!Array.isArray(liste)) return 0;
+  return liste.filter(
+    (meldekort: ArenaPersonMeldekort) => !DP_MELDEGRUPPER.has(meldekort?.meldegruppe ?? ''),
+  ).length;
+}
+
+/**
+ * Sjekker om brukeren har Arena-meldekort med andre meldegrupper enn ARBS og DAGP.
+ * Slike meldekort må sendes gjennom felles-meldekort, selv om bruker har DP.
+ * Samme sjekk som loaderen i meldekort-frontend (app/root.tsx).
+ * meldekort-api /person/meldekort svarer 204 når personen ikke finnes i Arena.
+ */
+export async function hentHarIkkeDPMeldekortFraArena(
+  oboToken: string,
+): Promise<ApiResult<boolean>> {
+  if (shouldUseMockData()) {
+    return { success: true, data: false };
+  }
+
+  try {
+    const auth = await hentArenaAuth(oboToken);
+    if (!auth.ok) {
+      return { success: false, error: auth.error };
+    }
+
+    const response = await fetchWithTimeout(`${auth.apiUrl}/api/person/meldekort`, {
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${auth.token}`,
+      },
+    });
+
+    if (response.status === 204) {
+      return { success: true, data: false };
+    }
+
+    if (!response.ok) {
+      const error = `Arena person/meldekort returned ${response.status}`;
+      logger.error(error);
+      return { success: false, error };
+    }
+
+    const person: unknown = await response.json();
+    if (!person || typeof person !== 'object') {
+      const error = 'Arena person/meldekort returned invalid data structure';
+      logger.error(error);
+      return { success: false, error };
+    }
+
+    const { meldekort, etterregistrerteMeldekort } = person as Record<string, unknown>;
+    const antall = tellIkkeDPMeldekort(meldekort) + tellIkkeDPMeldekort(etterregistrerteMeldekort);
+
+    logger.info('Arena person/meldekort returned successfully', { antallIkkeDPMeldekort: antall });
+    return { success: true, data: antall > 0 };
+  } catch (error) {
+    const errorMsg = `Error fetching Arena person/meldekort: ${error instanceof Error ? error.message : 'Unknown error'}`;
+    logger.error(errorMsg);
+    return { success: false, error: errorMsg };
+  }
+}

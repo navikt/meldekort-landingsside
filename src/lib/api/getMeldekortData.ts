@@ -1,7 +1,11 @@
 import { hentMeldekortDataFraDP } from './clients/dagpenger';
 import { hentMeldekortDataFraAAP } from './clients/arbeidsavklaringspenger';
 import { hentMeldekortDataFraTP } from './clients/tiltakspenger';
-import { hentHarDPFraArena, hentMeldekortDataFraArena } from './clients/arena';
+import {
+  hentHarDPFraArena,
+  hentHarIkkeDPMeldekortFraArena,
+  hentMeldekortDataFraArena,
+} from './clients/arena';
 import {
   shouldUseMockData,
   harAktiveMeldekort,
@@ -149,41 +153,46 @@ export async function getMeldekortData(
       logger.warn('Ugyldig redirectUrl fra arena - må være sikker intern NAV URL', {
         redirectUrl: arenaRedirectUrl,
       });
-    }
-  }
-
-  // Arena-meldekort kan egentlig tilhøre en dagpengebruker. meldekort-api /hardp svarer 307
-  // i så fall, og da skal meldekortene vises som dagpenger-meldekort, ikke felles meldekort.
-  let dagpengerData = dpResult.data;
-  if (arenaData && harAktiveMeldekort(arenaData)) {
-    const harDPResult = await hentHarDPFraArena(actualToken);
-
-    if (!harDPResult.success) {
-      logger.error('Arena-kall (meldekort-api /hardp) feilet', {
-        service: 'arena/meldekort-api',
-        error: harDPResult.error,
-      });
       return {
         success: false,
         status: 503,
-        error: 'Failed to fetch data from Arena',
+        error: 'Arena returnerte ugyldig redirectUrl',
         details: {
-          arena: harDPResult.error,
+          arena: `Ugyldig URL ${arenaRedirectUrl}`,
         },
       };
     }
+  }
+
+  // Arena-meldekort kan egentlig tilhøre en dagpengebruker.
+  // meldekort-api /hardp svarer 307 hvis bruker er dagpengebruker (personregister).
+  // Har en DP-bruker Arena-meldekort med andre meldegrupper enn ARBS/DAGP, må de sendes via felles-meldekort.
+  // Ellers vises meldekortene som dagpenger-meldekort.
+  let dagpengerData = dpResult.data;
+  if (arenaData && harAktiveMeldekort(arenaData)) {
+    const harDPResult = await hentHarDPFraArena(actualToken);
+    if (!harDPResult.success) {
+      return arenaFeil('/hardp', harDPResult.error);
+    }
 
     if (harDPResult.data) {
-      logger.info('Bruker har DP - viser Arena-meldekort som dagpenger-meldekort', {
-        harDagpengerRedirectUrl: !!dpResult.data,
-      });
-      if (!dpResult.data) {
-        logger.warn(
-          'Bruker har DP, men dp-meldekort returnerte ingen redirectUrl - bruker Arena sin',
-        );
+      const ikkeDPResult = await hentHarIkkeDPMeldekortFraArena(actualToken);
+      if (!ikkeDPResult.success) {
+        return arenaFeil('/person/meldekort', ikkeDPResult.error);
       }
-      dagpengerData = flettArenaInnIDagpenger(dpResult.data, arenaData);
-      arenaData = undefined;
+
+      if (ikkeDPResult.data) {
+        logger.info(
+          'Bruker har DP, men også Arena-meldekort utenom ARBS/DAGP - beholder felles meldekort',
+        );
+      } else {
+        logger.info('Bruker har DP - viser Arena-meldekort som dagpenger-meldekort', {
+          harDagpengerRedirectUrl: !!dpResult.data,
+        });
+
+        dagpengerData = flettArenaInnIDagpenger(dpResult.data, arenaData);
+        arenaData = undefined;
+      }
     }
   }
 
@@ -224,6 +233,21 @@ export async function getMeldekortData(
   });
 
   return result;
+}
+
+function arenaFeil(endepunkt: string, error: string | undefined): MeldekortDataError {
+  logger.error(`Arena-kall (meldekort-api ${endepunkt}) feilet`, {
+    service: 'arena/meldekort-api',
+    error,
+  });
+  return {
+    success: false,
+    status: 503,
+    error: 'Failed to fetch data from Arena',
+    details: {
+      arena: error,
+    },
+  };
 }
 
 /**

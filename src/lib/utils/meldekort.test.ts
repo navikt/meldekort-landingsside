@@ -211,7 +211,7 @@ describe('skalViseLenker', () => {
       arena: {
         harInnsendteMeldekort: true,
         meldekortTilUtfylling: [],
-        redirectUrl: '/felles-meldekort',
+        redirectUrl: 'https://www.nav.no/felles-meldekort',
       },
     };
 
@@ -225,7 +225,9 @@ describe('skalViseLenker', () => {
         harOgsaInnsendte: false,
       },
     ]);
-    expect(visning.se).toEqual([{ url: '/felles-meldekort', ytelse: 'arena', dato: undefined }]);
+    expect(visning.se).toEqual([
+      { url: 'https://www.nav.no/felles-meldekort', ytelse: 'arena', dato: undefined },
+    ]);
   });
 
   it('viser "Send inn" kort når meldekort kan sendes', () => {
